@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="description" content="See during the year whether a hospice may have to pay Medicare back, and how much to set aside.">
+<meta name="description" content="Follow a hospice from first referral to revenue: conversion, admissions, census, length of stay, discharges, patient days and payer.">
 <title>Hospice Cap Watch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,21 +62,40 @@ button.link{background:none;text-align:left}
 <body>
 <header><h1>Hospice Cap Watch</h1><p class="lead" id="lead" aria-live="polite"></p><p class="soft" id="sub"></p></header>
 <main>
-<style>.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px;margin:16px 0 20px}.four dt{font-size:14px;color:var(--soft)}.four dd{margin:0;font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums}.four .bad{color:var(--err)}.fields label b{display:block;font-weight:400;color:var(--soft)}.fields{align-items:start}#next{padding-left:20px;margin:8px 0}#next li{margin:6px 0}</style>
-<section><p class="soft" id="label"></p><div class="panel"><h2>How the year looks</h2><p class="soft">Room under the cap, as a report run on that date would show it.</p><dl class="four" id="four"></dl><div class="chart" id="chart"></div><div id="legend"></div><p class="note" id="turn"></p></div></section>
-<section><h2>What to do next</h2><ul id="next"></ul></section>
-<section><h2>What if</h2><p class="soft">Both apply to new patients from the first open month on.</p><div class="panel"><div class="fields"><label>New patients a month <b id="wextra"></b><input type="range" min="-10" max="15" step="1" data-k="what.extra"></label><label>How long new patients stay <b id="wstay"></b><input type="range" min="-30" max="30" step="5" data-k="what.stay"></label></div><div id="compare"></div><button type="button" class="link" id="reset">Clear the what if</button></div><p class="soft" style="margin-top:12px">This is for planning only. When to admit or discharge a patient is a clinical decision, never a cap decision.</p></section>
-<section><h2>Your hospice</h2><div class="panel"><div class="fields" id="inputs"></div><p class="soft" id="fit" style="margin:16px 0 0"></p></div></section>
-<section><h2>Month by month</h2><p class="soft">Type actuals for closed months. For open months, only the planned new patients are needed.</p><div id="months"></div><p class="soft" id="filled" role="status"></p><div class="row" style="margin-top:12px"><button type="button" id="save">Download the forecast</button></div></section>
-<section><h2>Use your own numbers</h2><p class="soft">Use monthly totals only. Please don't put patient names or records in here. Your file stays in this browser tab and isn't sent anywhere.</p><div id="load"></div></section>
+<style>
+:root{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600}@media(prefers-color-scheme:dark){:root{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05}}
+#lead{font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+.stages{display:grid;grid-template-columns:repeat(4,1fr)}.stages>div{padding:2px 18px;border-left:1px solid var(--line)}.stages>div:first-child{padding-left:0;border:0}
+.stages h3{font-size:14px;color:var(--soft);font-weight:500;margin-bottom:10px}.stages h3 b{color:var(--ink);font-weight:600}
+.stages dl{margin:0}.stages dt{font-size:14px;color:var(--soft)}.stages dd{margin:0 0 14px;font-size:1.3rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}.stages dd small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.try{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}.try label{font-weight:600;font-size:14px;display:flex;flex-direction:column}.try b{font-weight:400;color:var(--soft);margin-bottom:4px}.try input{margin-top:auto}
+.bars{margin:4px 0;font-size:15px}.bars>div{display:grid;grid-template-columns:290px 1fr 110px;gap:4px 14px;align-items:center;padding:5px 0}.bars b{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.meter{height:14px;border-radius:5px;background:var(--line);overflow:hidden;margin:12px 0 10px}.meter i{display:block;height:100%}
+.fields{align-items:start}.chart path:hover{fill-opacity:.5}.chart .big{fill:var(--ink);font-weight:600}
+.payers td input[type=number]{min-width:4.6em}
+@media(max-width:760px){.stages{grid-template-columns:1fr 1fr;gap:22px 0}.stages>div:nth-child(3){padding-left:0;border:0}.try{grid-template-columns:1fr 1fr}.bars>div{grid-template-columns:1fr auto;padding:7px 0}.bars .h{grid-column:1/-1;order:1}}
+.swipe{display:none;font-size:14px;margin:8px 0 0}@media(max-width:760px){.swipe{display:block}}#months td:first-child{white-space:nowrap}
+</style>
+<section><p class="soft" id="label"></p><div class="panel"><div class="stages" id="stages"></div></div></section>
+<section><h2>Try a change</h2><p class="soft">The whole page updates, as if the change had been in place all year.</p><div class="panel"><div class="try"><label>Referrals<b id="w-ref"></b><input type="range" min="-30" max="50" step="5" data-k="what.ref"></label><label>Conversion<b id="w-conv"></b><input type="range" min="-20" max="20" step="1" data-k="what.conv"></label><label>Length of stay<b id="w-stay"></b><input type="range" min="-30" max="30" step="5" data-k="what.stay"></label><label>Live discharges<b id="w-live"></b><input type="range" min="-50" max="50" step="5" data-k="what.live"></label><label>Admission room<b id="w-room"></b><input type="range" min="-20" max="40" step="1" data-k="what.room"></label></div><button type="button" class="link" id="reset" style="margin-top:12px">Back to the plan</button><p class="note" id="limit" hidden></p></div></section>
+<section><h2>Where every patient goes</h2><p class="soft" id="flowtext"></p><div class="panel"><div class="chart" id="flow"></div><p class="soft swipe">Swipe sideways to see the whole flow.</p></div></section>
+<section><h2>What would raise revenue most</h2><p class="soft">Each one is tested alone against your plan.</p><div class="panel"><div class="bars" id="levers"></div><p class="note" id="best"></p></div></section>
+<section><h2>Revenue by payer</h2><p class="soft">Change who pays, how their rate compares with Medicare, and how much you really collect.</p><div class="panel"><div class="chart" id="paychart"></div><div id="paykey"></div><div id="payers" class="payers"></div><p class="soft" id="mixnote" style="margin:12px 0 0;font-size:14px"></p></div></section>
+<section><h2>What one referral is worth</h2><p class="soft" id="worthtext"></p><div class="panel"><div id="worth"></div></div></section>
+<section><h2>Month by month</h2><div class="panel"><p class="soft" style="margin:0">Average daily census</p><div class="chart" id="adc"></div></div><div id="months" style="margin-top:14px"></div><div class="row" style="margin-top:12px"><button type="button" id="save">Download the forecast</button></div></section>
+<section><h2>Medicare cap check</h2><div class="panel"><p id="cap" style="margin:0"></p><div class="meter"><i id="capbar"></i></div><p class="soft" id="capnote" style="margin:0;font-size:14px"></p></div></section>
+<section><h2>Your hospice</h2><div class="panel"><div class="fields" id="inputs"></div></div><details style="margin-top:18px;border:0"><summary>Referrals each month, by source</summary><div id="refs"></div></details></section>
+<section><h2>Use your own referrals</h2><p class="soft">Monthly totals only. Please don't put patient names or records in here. Your file stays in this browser tab and isn't sent anywhere.</p><div id="load"></div></section>
 <section><h2>Note for your manager</h2><p class="soft">A draft to copy and edit. It updates when the numbers change.</p><div class="panel"><p id="memo" style="margin:0"></p></div><div class="row" style="margin-top:12px"><button type="button" id="copy">Copy the note</button></div></section>
 <section><h2>How it's worked out</h2>
-<p><b>The limit.</b> Medicare payments for the year can't be more than the number of patients times the cap amount, which is $36,174.75 for the 2027 cap year. Anything over that has to be paid back.</p>
-<p><b>Counting patients.</b> One patient isn't always one. Each counts for the days they spent here this year, divided by all their hospice days so far. Someone with 100 days this year and 300 days in total counts as a third.</p>
-<p><b>Why it turns late.</b> A patient who arrives this year counts as one full patient at first. If they stay into next year, their share for this year shrinks, and so does the limit. The payments don't.</p>
-<p><b>Forecasting days.</b> The tool assumes two kinds of patients, short stays and long stays, who leave at a steady pace. Then it adjusts the forecast to match the patient days in your closed months. Payments are days times payment per day.</p>
-<p><b>What it leaves out.</b> The separate limit on inpatient days, the 2% Medicare sequestration cut, and the higher daily rate in a patient's first 60 days. It also assumes your hospice uses the proportional counting method, the default since the 2012 cap year. It's a planning estimate. It isn't your filing, and it isn't legal or billing advice.</p>
-<p><b>Sources.</b> <a href="https://www.cms.gov/files/document/mm14557-hospice-payments-fy-2027-update.pdf" target="_blank" rel="noopener">CMS cap amount for 2027</a>, <a href="https://www.ecfr.gov/current/title-42/section-418.309" target="_blank" rel="noopener">how the cap is counted</a> and <a href="https://www.ecfr.gov/current/title-42/section-418.308" target="_blank" rel="noopener">when it has to be filed</a>.</p></section>
+<p><b>Admissions</b> = referrals × conversion, up to the number your team can handle in a month. When more people say yes than you can admit, conversion drops, and the page shows how many you lost.</p>
+<p><b>Census.</b> Each day adds new admissions and takes away deaths and live discharges. A stay of 100 days means about 1 in 100 patients leaves each day. Live discharges are a share of everyone who leaves, so fewer of them also makes the average stay longer.</p>
+<p><b>Patient days</b> = everyone in care, counted every day. <b>Average daily census</b> = patient days ÷ days in the period.</p>
+<p><b>Revenue</b> = patient days × the daily rate. Medicare pays $236.33 a day for a patient's first 60 days of routine home care, $186.33 after that, and $1,231.51 for general inpatient care. Those are the national 2027 rates, and the local wage index adjusts them. Other payers are set as a percent of the Medicare rate.</p>
+<p><b>What one referral is worth</b> = chance of admission × average stay × average rate per day, over the whole stay, even past year end.</p>
+<p><b>Medicare cap.</b> Medicare payments for the year can't be more than the number of Medicare patients × $36,174.75. A patient who also has days in another year counts for only part of one.</p>
+<p><b>What it leaves out.</b> Continuous home care, respite care, extra payments for nurse visits in the last week of life, nursing home room and board, and the separate cap on inpatient days. It assumes every source has the same payer mix. It's a planning estimate, not a filing.</p>
+<p><b>Sources.</b> <a href="https://www.cms.gov/files/document/r13976cp.pdf" target="_blank" rel="noopener">CMS 2027 hospice rates and cap</a>, <a href="https://www.ecfr.gov/current/title-42/section-418.309" target="_blank" rel="noopener">how the cap is counted</a> and <a href="https://www.medpac.gov/wp-content/uploads/2026/03/Mar26_Ch10_MedPAC_Report_To_Congress_SEC.pdf" target="_blank" rel="noopener">MedPAC on live discharges and Medicare Advantage</a>.</p></section>
 </main>
 <footer><p>The company and its numbers are made up. Nothing you type leaves this tab, and nothing is saved when you close it.</p></footer>
 <script>
@@ -194,134 +213,156 @@ function csvPanel(host, cols, load, sample) {
 }
 async function copyText(btn, text) { const was = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy blocked. Select the text instead.'; } setTimeout(() => btn.textContent = was, 1800); }
 
-const DAYS = [31, 30, 31, 31, 28, 31, 30, 31, 30, 31, 31, 30], YEAR = 365, FILED = YEAR + 92, SETTLED = 1e7;
-const ENDS = DAYS.map((d, i) => DAYS.slice(0, i + 1).reduce((a, b) => a + b, 0)), START = ENDS.map((e, i) => e - DAYS[i]);
-// Middle of each equal slice of an exponential, so stays average out to 1.
-const slices = n => Array.from({length: n}, (_, i) => -Math.log(1 - (i + .5) / n));
-const FINE = slices(400), COARSE = slices(90);
+const DAYS = [31, 30, 31, 31, 28, 31, 30, 31, 30, 31, 31, 30], YEAR = 365, SETTLED = 1e7;
+const START = DAYS.map((_, i) => sum(DAYS.slice(0, i)));
+// Official 2027 Medicare rates, split into the part adjusted for local wages and the part that isn't.
+const RATES = {early: [155.98, 80.35], later: [122.98, 63.35], inpatient: [782.01, 449.50]};
+const local = (r, wage) => RATES[r][0] * wage + RATES[r][1];
+const NONE = {ref: 0, conv: 0, stay: 0, live: 0, room: 0};
 
-// Share of one patient that counts this year, using data up to day `asOf`.
-// A new patient admitted on day a: days in the year over all days so far.
-const newShare = (a, stay, asOf) => { const u = Math.min(asOf, YEAR) - a, v = asOf - a; return u <= 0 ? 0 : FINE.reduce((t, q) => t + Math.min(q * stay, u) / Math.min(q * stay, v), 0) / FINE.length; };
-// A patient already here on day 0 brings earlier days with them, so they count for less.
-const carriedShare = (stay, asOf) => { let t = 0; for (const g of COARSE) for (const r of COARSE) t += Math.min(r * stay, asOf, YEAR) / (g * stay + Math.min(r * stay, asOf)); return t / COARSE.length ** 2; };
-
-function groups(s) {
-  const p = s.share / 100, long = p * s.long, all = long + (1 - p) * s.short;
-  return [{part: p, stay: s.long, here: s.census * long / all}, {part: 1 - p, stay: s.short, here: s.census * (1 - long / all)}];
+// How fast people leave. A stay of 100 days means about 1 in 100 leaves each day.
+function leaving(s, los, w = NONE) {
+  const q = s.live / 100, slow = 1 + w.stay / 100, died = (1 - q) / los / slow, live = q / los * (1 + w.live / 100) / slow, all = Math.min(1, died + live);
+  return {all, live: live / (died + live), stay: 1 / all};
 }
-// Patient days in month m from people here on day 0 and everyone admitted since.
-function monthDays(gs, admits, stretch, closed) {
-  const out = DAYS.map(() => 0);
-  for (const g of gs) {
-    let here = g.here, fresh = 0;  // fresh: admitted in an open month, so the what-if applies
-    DAYS.forEach((n, m) => {
-      const step = (now, rate, L) => { const left = Math.exp(-n / L), days = now * L * (1 - left) + rate * L * (n - L * (1 - left)); return [now * left + rate * L * (1 - left), days]; };
-      const rate = admits[m] * g.part / n, open = m >= closed;
-      const [a, d1] = step(here, open ? 0 : rate, g.stay), [b, d2] = step(fresh, open ? rate : 0, g.stay * stretch);
-      here = a; fresh = b; out[m] += d1 + d2;
-    });
-  }
-  return out;
-}
-function countAt(gs, admits, stretch, closed, asOf, lost) {
-  let c = 0;
-  for (const g of gs) {
-    if (g.here) c += g.here * carriedShare(g.stay, asOf);
-    admits.forEach((n, m) => { if (START[m] >= asOf || !n) return; for (let k = 0; k < 4; k++) c += n * g.part / 4 * newShare(START[m] + DAYS[m] * (k + .5) / 4, g.stay * (m >= closed ? stretch : 1), asOf); });
-  }
-  return c * (1 - lost / 100);
-}
-function plan(s, extra = 0, stretch = 1, points = 'all') {
-  const gs = groups(s), c = s.closed, admits = s.rows.map((r, m) => m < c ? r.n : Math.max(0, r.n + extra));
-  const model = monthDays(gs, admits, stretch, c), add = (a, n) => a.slice(0, n).reduce((x, y) => x + y, 0);
-  const had = s.rows.slice(0, c).reduce((t, r) => t + r.days, 0), expected = add(model, c), fit = c && expected && had ? had / expected : 1;
-  const days = model.map((d, m) => m < c ? s.rows[m].days : d * fit), paid = days.map((d, m) => m < c ? s.rows[m].paid : d * s.rate), total = add(paid, 12);
-  const at = (asOf, money) => { const count = countAt(gs, admits, stretch, c, asOf, s.lost); return {count, limit: count * s.cap, paid: money, room: count * s.cap - money}; };
-  const settled = at(SETTLED, total); if (points === 'settled') return settled;
-  return {admits, days, paid, total, fit, path: ENDS.map((e, m) => at(e, add(paid, m + 1))), filed: at(FILED, total), settled};
+function plan(s, w = NONE) {
+  const conv = s.sources.map(x => Math.min(100, Math.max(0, x.conv + w.conv)) / 100), refs = s.sources.map(x => x.refs.map(n => n * (1 + w.ref / 100)));
+  const want = DAYS.map((_, m) => refs.reduce((t, r, i) => t + r[m] * conv[i], 0)), room = Math.max(0, s.room + w.room);
+  const fits = want.map(n => n > room ? room / n : 1);
+  const out = DAYS.map((_, m) => ({refs: refs.reduce((t, r) => t + r[m], 0), want: want[m], adm: want[m] * fits[m], noRoom: want[m] * (1 - fits[m]), died: 0, live: 0, days: 0, early: 0, end: 0}));
+  // People already here on Oct 1 are split by source the way a steady hospice would hold them.
+  const weight = s.sources.map((x, i) => sum(x.refs) * x.conv * x.los), all = sum(weight), count = sum(s.sources, x => x.los);
+  const sources = s.sources.map((x, i) => {
+    const monthly = refs[i].map((n, m) => n * conv[i] * fits[m]), go = leaving(s, x.los, w), was = 1 - leaving(s, x.los).all, keep = 1 - go.all, here = s.census * (all ? weight[i] / all : x.los / count);
+    let young = Array(60).fill(0), old = here, adm = 0, days = 0;  // young[k]: people with k paid days so far
+    for (let k = 1, n = here * (1 - was); k < 60; k++, n *= was) { young[k] = n; old -= n; }
+    out.forEach((o, m) => { const a = monthly[m]; adm += a;
+      for (let d = 0; d < DAYS[m]; d++) {
+        young[0] = a / DAYS[m]; const y = sum(young), c = y + old, left = c * go.all;
+        o.days += c; o.early += y; days += c; o.live += left * go.live; o.died += left * (1 - go.live);
+        old = (old + young[59]) * keep; for (let k = 59; k > 0; k--) young[k] = young[k - 1] * keep; young[0] = 0;
+      }
+      o.end += sum(young) + old; });
+    return {name: x.name, refs: sum(refs[i]), want: sum(refs[i]) * conv[i], adm, monthly, days, here, stay: go.stay, base: x.los};
+  });
+  // Money: Medicare's rate for the day, then what each payer pays against it.
+  const g = s.inpatient / 100, hi = local('early', s.wage), lo = local('later', s.wage), inp = local('inpatient', s.wage), mix = sum(s.payers, p => p.share) || 1;
+  out.forEach((o, m) => { o.adc = o.days / DAYS[m]; o.medicare = (1 - g) * (o.early * hi + (o.days - o.early) * lo) + g * o.days * inp; o.pay = s.payers.map(p => o.medicare * p.share / mix * p.rate / 100); o.earned = sum(o.pay); });
+  const t = k => sum(out, o => o[k]), days = t('days'), medicare = t('medicare');
+  const payers = s.payers.map((p, i) => ({...p, days: days * p.share / mix, earned: sum(out, o => o.pay[i]), kept: sum(out, o => o.pay[i]) * p.kept / 100}));
+  const first = L => L * (1 - (1 - 1 / L) ** 60), blend = sum(s.payers, p => p.share / mix * p.rate / 100), adm = t('adm');
+  sources.forEach((x, i) => { const f = first(x.stay); x.perStay = blend * ((1 - g) * (f * hi + (x.stay - f) * lo) + g * x.stay * inp); x.perRef = x.perStay * conv[i]; });
+  return {months: out, sources, payers, refs: t('refs'), adm, noRoom: t('noRoom'), died: t('died'), live: t('live'), days, early: t('early'), end: out[11].end, adc: days / YEAR,
+    stay: adm ? sum(sources, x => x.adm * x.stay) / adm : 0, earned: sum(payers, p => p.earned), kept: sum(payers, p => p.kept), mix};
 }
 
-const CAPS = {2026: 35361.44, 2027: 36174.75}, NAMES = 'Oct Nov Dec Jan Feb Mar Apr May Jun Jul Aug Sep'.split(' ');
-const COLS = {Month: 'text', 'New patients': 'number', 'Patient days': 'number', 'Medicare payments': 'number'};
-const DEMO = () => ({year: 2027, cap: CAPS[2027], closed: 2, census: 215, share: 45, short: 21, long: 340, rate: 206, lost: 2, what: {extra: 0, stay: 0},
-  rows: NAMES.map((_, m) => ({n: [31, 29][m] || 30, days: [6480, 6275][m] || 0, paid: [1334900, 1292700][m] || 0}))});
-const state = DEMO(); let own = false, last = null;
-const when = m => `${NAMES[m]} ${state.year - (m < 3 ? 1 : 0)}`, whole = n => Math.round(n).toLocaleString('en-US');
-const round = n => Math.abs(n) < 1000 ? 0 : Math.round(n / 1000) * 1000;
-const side = n => round(n) === 0 ? 'right at the cap' : `${money(round(n))} ${n > 0 ? 'under' : 'over'}`;
-const versus = (n, unit, more, less) => n ? `${Math.abs(n)}${unit} ${n > 0 ? more : less}` : 'No change';
-
-function needed(room) {  // smallest whole number of extra new patients a month that clears the settled shortfall
-  if (state.closed > 11 || room >= 0) return 0;
-  const ok = x => plan(state, x, 1, 'settled').room >= 0; let lo = 0, hi = 200; if (!ok(hi)) return null;
-  while (hi - lo > 1) { const mid = (lo + hi) >> 1; ok(mid) ? hi = mid : lo = mid; } return hi;
+// Medicare cap: each patient counts for their days this year over all their days ever.
+const slices = n => Array.from({length: n}, (_, i) => -Math.log(1 - (i + .5) / n)), FINE = slices(400), COARSE = slices(90);
+const newShare = (a, stay) => { const u = YEAR - a; return sum(FINE, q => Math.min(q * stay, u) / (q * stay)) / FINE.length; };
+const carriedShare = (before, stay) => sum(COARSE, g => sum(COARSE, r => Math.min(r * stay, YEAR) / (g * before + r * stay))) / COARSE.length ** 2;
+function capCheck(s, r) {
+  const mix = r.mix, share = s.payers[0].share / mix; let count = 0;
+  s.sources.forEach((x, i) => { const y = r.sources[i]; count += y.here ? y.here * carriedShare(x.los, y.stay) : 0;
+    r.months.forEach((o, m) => { const n = y.monthly[m]; if (n) for (let k = 0; k < 4; k++) count += n / 4 * newShare(START[m] + DAYS[m] * (k + .5) / 4, y.stay); }); });
+  count *= share; return {count, limit: count * s.cap, paid: r.payers[0].earned, room: count * s.cap - r.payers[0].earned};
 }
+const DEMO = () => ({census: 158, room: 70, live: 17, wage: 1, inpatient: 1.2, cap: 36174.75, what: {...NONE},
+  sources: [{name: 'Hospitals', conv: 58, los: 28, refs: [48, 47, 52, 58, 55, 54, 50, 49, 47, 48, 50, 51]}, {name: 'Doctors and clinics', conv: 62, los: 85, refs: [22, 21, 20, 25, 25, 26, 25, 24, 23, 24, 25, 25]},
+    {name: 'Nursing and assisted living', conv: 66, los: 150, refs: [24, 24, 23, 29, 28, 27, 26, 26, 25, 26, 27, 27]}, {name: 'Families and community', conv: 45, los: 105, refs: [13, 12, 11, 15, 14, 15, 14, 14, 13, 13, 14, 14]}],
+  payers: [{name: 'Medicare', share: 82, rate: 100, kept: 97}, {name: 'Medicaid', share: 5, rate: 100, kept: 95}, {name: 'Managed care (MCO)', share: 8, rate: 94, kept: 91}, {name: 'Third party', share: 5, rate: 88, kept: 86}]});
+const NAMES = 'Oct Nov Dec Jan Feb Mar Apr May Jun Jul Aug Sep'.split(' '), state = DEMO(); let own = false, now = null;
+const COLS = {Month: 'text', ...Object.fromEntries(state.sources.map(x => [x.name, 'number']))}, INK = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)'];
+const when = m => `${NAMES[m]} ${m < 3 ? 2026 : 2027}`, n0 = n => Math.round(n).toLocaleString('en-US'), n1 = n => n.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const tidy = n => Math.abs(n) >= 999500 ? Math.round(n / 1e4) * 1e4 : Math.round(n / 1000) * 1000, cash = n => money(tidy(n)), rate = r => r.refs ? r.adm / r.refs : 0;
+const versus = (n, unit, more, less) => n ? `${Math.abs(n)}${unit} ${n > 0 ? more : less}` : 'As planned';
+const LEVERS = [['10% more referrals', {ref: 10}], ['5 more admitted of every 100 referred', {conv: 5}], ['10% longer stays, from earlier referrals', {stay: 10}], ['10% fewer live discharges', {live: -10}], ['Room for 10 more admissions a month', {room: 10}], ['10% more referrals, plus room for 10 more', {ref: 10, room: 10}]];
+
 function build() {
-  $('#inputs').innerHTML = `<label>Cap year<select id="year">${Object.keys(CAPS).map(y => `<option value="${y}"${+y === state.year ? ' selected' : ''}>Oct ${y - 1} to Sep ${y}</option>`).join('')}</select></label>`
-    + `<label>Last closed month<select id="closed"><option value="0">None yet</option>${NAMES.map((_, m) => `<option value="${m + 1}"${m + 1 === state.closed ? ' selected' : ''}>${when(m)}</option>`).join('')}</select></label>`
-    + field('cap', state.cap, 'Cap per patient', 'Set by Medicare each year.', 'min="1" step="0.01"') + field('census', state.census, 'Patients on Oct 1', 'Already in your care that day.', 'max="100000"')
-    + field('share', state.share, 'Long stays, %', 'Share of new patients.', 'max="100"') + field('long', state.long, 'Long stay, days', 'On average.', 'min="1" max="3000"')
-    + field('short', state.short, 'Short stay, days', 'On average.', 'min="1" max="3000"') + field('rate', state.rate, 'Payment per patient day', 'For the open months.', 'max="5000"')
-    + field('lost', state.lost, 'Shared patients, %', 'Taken off the count for days at other hospices.', 'max="100"');
-  $('#months').innerHTML = table(['Month', '#New patients', '#Patient days', '#Medicare payments', '#Room under the cap so far'], NAMES.map((_, m) => { const r = state.rows[m], c = m < state.closed, w = `${when(m)} `;
-    return [`${when(m)}<br><small class="soft">${c ? 'Actual' : 'Forecast'}</small>`, numIn(`rows.${m}.n`, r.n, w + 'new patients', 'max="100000"'), c ? numIn(`rows.${m}.days`, r.days, w + 'patient days') : `<span id="d${m}"></span>`, c ? numIn(`rows.${m}.paid`, r.paid, w + 'Medicare payments') : `<span id="p${m}"></span>`, `<span id="r${m}"></span>`]; }));
-  document.querySelectorAll('[type=range]').forEach(e => { e.value = state.what[e.dataset.k.split('.')[1]]; });
-  $('#closed').value = state.closed;
+  const s = state;
+  $('#inputs').innerHTML = field('census', s.census, 'Patients on Oct 1', 'Already in your care.', 'max="100000"') + field('room', s.room, 'Admissions you can handle', 'Most your team can admit in a month.', 'max="100000"') + field('live', s.live, 'Live discharges, %', 'Of everyone who leaves. The US average was 19.1% in 2024.', 'max="100"')
+    + field('inpatient', s.inpatient, 'Inpatient days, %', 'Share of days at the general inpatient rate.', 'max="100"') + field('wage', s.wage, 'Local wage index', '1 is the national level. CMS lists yours.', 'min="0.2" max="3"') + field('cap', s.cap, 'Cap per patient', 'Set by Medicare for 2027.', 'min="1"');
+  $('#refs').innerHTML = table(['Month', ...s.sources.map(x => '#' + x.name)], NAMES.map((_, m) => [when(m), ...s.sources.map((x, i) => numIn(`sources.${i}.refs.${m}`, x.refs[m], `${when(m)} referrals, ${x.name}`, 'max="100000"'))]));
+  $('#payers').innerHTML = table(['Payer', '#Share of patients, %', '#Rate, % of Medicare', '#Collected, %', '#Revenue', '#You collect'], [...s.payers.map((p, i) => [`<span class="dot" style="background:${INK[i]}"></span>${p.name}`, numIn(`payers.${i}.share`, p.share, p.name + ' share of patients', 'max="100"'), numIn(`payers.${i}.rate`, p.rate, p.name + ' rate as a percent of Medicare', 'max="1000"'), numIn(`payers.${i}.kept`, p.kept, p.name + ' percent collected', 'max="100"'), `<span id="p${i}"></span>`, `<span id="k${i}"></span>`]), ['Total', '<span id="ps"></span>', '', '', '<span id="pt"></span>', '<span id="kt"></span>']], true);
+  $('#worth').innerHTML = table(['Referral source', '#Conversion, %', '#Average stay, days', '#Admissions', '#Patient days', '#One referral is worth'], s.sources.map((x, i) => [x.name, numIn(`sources.${i}.conv`, x.conv, x.name + ' conversion', 'max="100"'), numIn(`sources.${i}.los`, x.los, x.name + ' average stay', 'min="1" max="3000"'), `<span id="a${i}"></span>`, `<span id="d${i}"></span>`, `<b id="v${i}"></b>`]));
+  document.querySelectorAll('[type=range]').forEach(e => { e.value = s.what[e.dataset.k.split('.')[1]]; });
   render();
 }
+
+function stages(base, r, on) {
+  const cell = (name, f, text, unit = '') => { const a = f(base), b = f(r), same = !on || text(a) === text(b); return `<dt>${name}</dt><dd>${text(b)}${unit}<small>${same ? (on ? 'Same as plan' : '') : `Plan ${text(a)}${unit}`}</small></dd>`; };
+  const group = (title, note, cells) => `<div><h3><b>${title}</b> ${note}</h3><dl>${cells.join('')}</dl></div>`;
+  $('#stages').innerHTML = group('1. Coming in', '', [cell('Referrals', x => x.refs, n0), cell('Conversion', rate, x => pct(x)), cell('Admissions', x => x.adm, n0)])
+    + group('2. In care', '', [cell('Average length of stay', x => x.stay, n1, ' days'), cell('Average daily census', x => x.adc, n1), cell('Patient days', x => x.days, n0)])
+    + group('3. Leaving', '', [cell('Deaths', x => x.died, n0), cell('Live discharges', x => x.live, n0), cell('Still in care on Sep 30', x => x.end, n0)])
+    + group('4. Paid', '', [cell('Revenue per patient day', x => x.days ? x.earned / x.days : 0, x => money(x, 2)), cell('Revenue for the year', x => x.earned, money), cell('You collect', x => x.kept, money)]);
+}
+
+function flow(r) {
+  const s = state, W = 13, X = [172, 395, 612, 722], open = r.sources.reduce((t, x) => t + x.here, 0), said = sum(r.sources, x => x.want);
+  const cols = [r.sources.map(x => ({n: x.name, v: x.refs, c: 'var(--soft)'})),
+    [{n: 'Not admitted', v: r.refs - said, c: 'var(--quiet)'}, {n: 'No room that month', v: r.noRoom, c: 'var(--c4)'}, {n: 'Admitted', v: r.adm, c: 'var(--c1)'}, {n: 'In care on Oct 1', v: open, c: 'var(--c3)'}],
+    [{n: 'Cared for', v: r.adm + open, c: 'var(--c1)'}], [{n: 'Live discharge', v: r.live, c: 'var(--c2)'}, {n: 'Died', v: r.died, c: 'var(--soft)'}, {n: 'Still in care', v: r.end, c: 'var(--c3)'}]];
+  const most = Math.max(...cols.map(c => sum(c, x => x.v)), 1), k = 270 / most; let H = 0;
+  cols.forEach((c, i) => { let y = i === 2 ? 60 : 26; c.forEach(x => { x.x = X[i]; x.h = x.v * k; x.y = y; x.o = x.i = y; if (x.v > .05) y += Math.max(x.h, 22) + 16; }); H = Math.max(H, y); });
+  const mid = cols[1][2]; cols[2][0].y = cols[2][0].o = cols[2][0].i = mid.y;
+  let out = ''; const link = (a, b, v, c, t) => { if (v <= .05) return; const h = v * k, x1 = a.x + W, x2 = b.x, m = (x1 + x2) / 2;
+    out += `<path d="M${x1} ${a.o}C${m} ${a.o} ${m} ${b.i} ${x2} ${b.i}V${b.i + h}C${m} ${b.i + h} ${m} ${a.o + h} ${x1} ${a.o + h}Z" fill="${c}" fill-opacity=".24" data-tip="${esc(t)}"/>`; a.o += h; b.i += h; };
+  r.sources.forEach((x, i) => { const a = cols[0][i]; [[x.refs - x.want, 0], [x.want - x.adm, 1], [x.adm, 2]].forEach(([v, j]) => link(a, cols[1][j], v, cols[1][j].c, `${x.name} to ${cols[1][j].n.toLowerCase()}: ${n0(v)}`)); });
+  link(cols[1][2], cols[2][0], r.adm, 'var(--c1)', `Admitted this year: ${n0(r.adm)}`); link(cols[1][3], cols[2][0], open, 'var(--c3)', `Already in care on Oct 1: ${n0(open)}`);
+  cols[3].forEach(x => link(cols[2][0], x, x.v, x.c, `${x.n}: ${n0(x.v)}`));
+  cols.forEach((c, i) => c.forEach(x => { if (x.v <= .05) return; const left = i === 0, y = x.y + Math.max(x.h, 2) / 2;
+    out += `<rect x="${x.x}" y="${x.y}" width="${W}" height="${Math.max(x.h, 2)}" rx="2" fill="${x.c}" data-tip="${esc(`${x.n}: ${n0(x.v)}`)}"/>`
+      + (i === 2 ? `<text class="big" x="${x.x + W}" y="${x.y - 10}" text-anchor="end">${x.n} ${n0(x.v)}</text>` : `<text x="${left ? x.x - 10 : x.x + W + 8}" y="${y + 4}" text-anchor="${left ? 'end' : 'start'}"><tspan class="big" fill="var(--ink)">${n0(x.v)}</tspan> ${left && x.n.startsWith('Nursing') ? 'Nursing, assisted' : left && x.n.startsWith('Families') ? 'Families, community' : left && x.n.startsWith('Doctors') ? 'Doctors, clinics' : x.n}</text>`); }));
+  $('#flow').innerHTML = svg(Math.ceil(Math.max(H, cols[2][0].y + cols[2][0].h + 10)), `Patient flow. ${n0(r.refs)} referrals, ${n0(r.adm)} admitted, ${n0(open)} already in care. ${n0(r.died)} died, ${n0(r.live)} live discharges, ${n0(r.end)} still in care.`, out);
+}
+
+function stacked(host, r) {
+  const hi = niceMax(Math.max(...r.months.map(m => m.earned), 1)), H = 230, L = 62, y = v => 12 + (hi - v) / hi * (H - 12), g = (860 - L) / 12, w = 40;
+  host.innerHTML = svg(H + 28, `Revenue by payer each month. ${r.months.map((o, m) => `${NAMES[m]} ${cash(o.earned)}`).join(', ')}.`, [0, hi / 2, hi].map(t => `<line x1="${L}" x2="860" y1="${y(t)}" y2="${y(t)}" stroke="${t ? 'var(--line)' : 'var(--soft)'}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${short(t)}</text>`).join('')
+    + r.months.map((o, m) => { let at = 0; const x = L + m * g + (g - w) / 2; return o.pay.map((v, i) => { const top = y(at + v), h = y(at) - top; at += v; return h > .3 ? `<rect x="${x}" y="${top}" width="${w}" height="${Math.max(h - (i < 3 ? 1.5 : 0), .8)}" rx="2" fill="${INK[i]}" data-tip="${esc(`${when(m)}, ${state.payers[i].name}: ${acct(v)}`)}"/>` : ''; }).join('') + `<text x="${x + w / 2}" y="${H + 19}" text-anchor="middle">${NAMES[m]}</text>`; }).join(''));
+}
+
 function render() {
-  const s = state, w = {extra: +s.what.extra, stay: +s.what.stay}, base = plan(s), r = last = base, owe = Math.max(0, -r.settled.room), first = Math.max(0, -r.filed.room), c = s.closed, end = r.path[11];
-  const due = `the end of February ${s.year + 1}`, cross = r.path.findIndex((p, m) => m >= c && p.room < 0), now = c ? r.path[c - 1] : null, small = round(owe) === 0, sofar = sum(r.paid.slice(0, c)), aside = r.total ? owe * sofar / r.total : 0, left = 12 - c;
-  $('#lead').textContent = small ? (round(r.settled.room) ? `On track to stay ${money(round(r.settled.room))} under the cap.` : 'On track to land right at the cap.') : `This hospice may owe Medicare back about ${money(round(owe))}.`;
-  $('#sub').textContent = (now ? `At the end of ${when(c - 1)} it looks ${side(now.room)}${round(now.room) ? ' the cap' : ''}. ` : 'No months are closed yet, so this is all forecast. ')
-    + (small ? 'The forecast holds even after long stays are counted.' : round(first) ? `About ${money(round(first))} of it would show up in the first filing, due by ${due}. The rest comes later, as long stays end.` : `The first filing, due by ${due}, would still look fine. The payback shows up later, as long stays end.`);
-  if (c && Math.abs(r.fit - 1) > .1) $('#sub').textContent = `Don't trust this yet. The patient days in your closed months are ${pct(r.fit - 1, 0)} ${r.fit > 1 ? 'higher' : 'lower'} than your settings expect. Check the stay lengths and the Oct 1 patients.`;
-  $('#label').textContent = own ? 'Your numbers. They stay in this browser tab.' : 'Sample data for demonstration. The hospice is made up.';
-  const vals = [...r.path.map(p => p.room), r.filed.room, r.settled.room];
-  columns($('#chart'), {labels: [...NAMES, 'Filing', 'Settled'], series: [{name: 'room under the cap', values: vals}], colorOf: v => v < 0 ? 'var(--down)' : 'var(--up)', label: `Room under the cap by month. ${NAMES.map((n, m) => `${n} ${side(vals[m])}`).join(', ')}, first filing ${side(vals[12])}, settled ${side(vals[13])}.`});
-  $('#four').innerHTML = [now ? ['End of ' + when(c - 1), now] : ['End of ' + when(0), r.path[0]], ...(c < 12 ? [['End of ' + when(11), end]] : []), ['First filing', r.filed], ['Settled, once every stay ends', r.settled]].map(([t, p]) => `<div><dt>${t}</dt><dd${round(p.room) < 0 ? ' class="bad"' : ''}>${side(p.room)}</dd></div>`).join('');
-  $('#legend').innerHTML = key([['var(--up)', 'Under the cap'], ['var(--down)', 'Over the cap, may be owed back']]);
-  $('#turn').textContent = small ? `Long stays still matter. The September report would show ${side(end.room)}, and it ends up ${side(r.settled.room)} once every stay has ended.`
-    : cross < 0 && !(now && now.room < 0) ? `Every month of the year looks under the cap. In September the report would still say ${side(end.room)}. The change comes after year end, when patients who stay on start to count for less.`
-    : now && now.room < 0 ? `It's already over the cap at the end of ${when(c - 1)}.` : `The forecast first goes over the cap in ${when(cross)}.`;
-  const add = needed(r.settled.room);
-  $('#next').innerHTML = (small ? ['No reserve is needed on this forecast. Check it again after each close.', 'Watch new patients. Fewer of them lowers the limit.']
-    : [c ? `<b>Set money aside.</b> ${money(round(aside))} by the end of ${when(c - 1)}${left ? `, then about ${money(round((owe - aside) / left))} a month` : ''}.` : `<b>Set money aside.</b> About ${money(round(owe / 12))} a month.`,
-       left ? (add === null ? '<b>New patients alone won\'t fix it.</b> Even 200 more a month wouldn\'t clear it.' : `<b>Know the gap.</b> It would take about ${plural(add, 'more new patient')} a month, starting in ${when(c)}, to get back under.`) : '<b>The year is closed.</b> New patients can\'t change this result any more.',
-       `<b>Tell leadership early.</b> The first filing and any payment are due by ${due}.`]).map(t => `<li>${t}</li>`).join('');
-  const on = w.extra || w.stay, t = on ? plan(s, w.extra, 1 + w.stay / 100) : base;
-  $('#wextra').textContent = versus(w.extra, '', 'more', 'fewer'); $('#wstay').textContent = versus(w.stay, '%', 'longer', 'shorter'); $('#reset').disabled = !on;
-  const line = (n, f) => [n, f(base), f(t)];
-  $('#compare').innerHTML = table(['', '#Your plan', '#What if'], [line('New patients in the year', p => whole(sum(p.admits))), line('Patient days', p => whole(sum(p.days))), line('Medicare payments', p => money(p.total)), line('Patients that count, settled', p => p.settled.count.toFixed(1)), line('First filing', p => side(p.filed.room)), line('Settled', p => side(p.settled.room))], true);
-  const off = Math.abs(r.fit - 1);
-  $('#fit').textContent = !c ? 'Close a month to check these settings against real patient days.' : r.fit === 1 && !sum(s.rows.slice(0, c), x => x.days) ? 'Add patient days for the closed months to check these settings.' : off < .0005 ? 'These settings match your closed months.' : `Your closed months had ${pct(r.fit - 1)} ${r.fit > 1 ? 'more' : 'fewer'} patient days than these settings expect. ${off > .1 ? 'That\'s a big gap, so check the stay lengths and the Oct 1 patients before trusting the forecast.' : 'The forecast is adjusted to match.'}`;
-  NAMES.forEach((_, m) => { if (m >= c) { $(`#d${m}`).textContent = whole(r.days[m]); $(`#p${m}`).textContent = '$' + whole(r.paid[m]); } $(`#r${m}`).textContent = acct(Math.round(r.path[m].room)); });
-  $('#memo').textContent = small ? `Hospice cap, ${s.year} cap year: the forecast stays under the cap by about ${money(round(r.settled.room))}. No reserve is needed right now. I'll check it again after the next close.`
-    : `Hospice cap, ${s.year} cap year: we may owe Medicare back about ${money(round(owe))}.${now && round(now.room) > 0 ? ` The report looks ${side(now.room)} the cap today, but that will shrink as long-stay patients carry into next year.` : ''}${c && left ? ` I suggest setting aside ${money(round(aside))} now and about ${money(round((owe - aside) / left))} a month after that.` : ''} This is a planning estimate and depends on new patients and how long they stay.`;
+  for (const k in state.what) state.what[k] = +state.what[k];  // sliders hand back text
+  const s = state, w = s.what, on = Object.values(w).some(Boolean), base = plan(s), r = now = on ? plan(s, w) : base, gain = r.earned - base.earned, cap = capCheck(s, r), short12 = r.months.filter(o => o.noRoom >= .5).length;
+  $('#lead').textContent = !on ? `This plan earns about ${cash(r.earned)} this year.` : Math.abs(tidy(gain)) < 1000 ? 'These changes leave revenue about the same as the plan.' : `These changes earn about ${cash(r.earned)}, ${cash(gain)} ${gain > 0 ? 'more' : 'less'} than the plan.`;
+  $('#sub').textContent = `${n0(r.refs)} referrals become ${n0(r.adm)} admissions. That keeps an average of ${n0(r.adc)} patients in care each day, for ${n0(r.days)} patient days.`;
+  $('#label').textContent = (own ? 'Your referrals. They stay in this browser tab.' : 'Sample data for demonstration. The hospice is made up. The Medicare rates are real.') + (on ? ' You are looking at a change, not the plan.' : '');
+  $('#w-ref').textContent = versus(w.ref, '%', 'more', 'fewer'); $('#w-conv').textContent = versus(w.conv, ' points', 'higher', 'lower'); $('#w-stay').textContent = versus(w.stay, '%', 'longer', 'shorter'); $('#w-live').textContent = versus(w.live, '%', 'more', 'fewer'); $('#w-room').textContent = versus(w.room, ' a month', 'more', 'fewer'); $('#reset').disabled = !on;
+  const full = Math.round(r.noRoom) > 0, said = r.refs ? (r.adm + r.noRoom) / r.refs : 0;
+  $('#limit').hidden = !full; $('#limit').textContent = full ? `Your team runs out of room in ${plural(short12, 'month')}. About ${n0(r.noRoom)} people who would have come in are lost, so conversion is ${pct(rate(r))} when it could be ${pct(said)}.` : '';
+  stages(base, r, on); flow(r); stacked($('#paychart'), r); $('#paykey').innerHTML = key(s.payers.map((p, i) => [INK[i], p.name]));
+  const out100 = r.refs ? Math.round((1 - rate(r)) * 100) : 0;
+  $('#flowtext').textContent = r.refs ? `Out of every 100 referrals, about ${100 - out100} are admitted. Of the people who leave care, ${pct(r.died + r.live ? r.live / (r.died + r.live) : 0)} leave alive.` : 'Add referrals to see the flow.';
+  const tried = LEVERS.map(([name, x]) => { const p = plan(s, {...NONE, ...x}); return {name, gain: p.earned - base.earned, x}; }).sort((a, b) => b.gain - a.gain), top = Math.max(...tried.map(t => t.gain), 1);
+  $('#levers').innerHTML = tried.map(t => `<div><span>${t.name}</span><div class="h" style="width:${Math.max(t.gain / top * 100, .5).toFixed(1)}%;background:var(--up)"></div><b>${tidy(t.gain) ? `${cash(t.gain)} ${t.gain > 0 ? 'more' : 'less'}` : 'No change'}</b></div>`).join('');
+  const refOnly = tried.find(t => t.x.ref && !t.x.room), both = tried.find(t => t.x.ref && t.x.room), single = tried.find(t => t !== both);
+  $('#best').textContent = tidy(top) < 1000 ? 'None of these changes would move revenue on this plan.' : both.gain - refOnly.gain > .15 * both.gain ? `More referrals alone add ${cash(refOnly.gain)}. With room to admit them, the same referrals add ${cash(both.gain)}. What holds revenue back is admission room, not demand.` : `The strongest single step is "${single.name}", worth about ${cash(single.gain)} this year.`;
+  r.payers.forEach((p, i) => { $(`#p${i}`).textContent = acct(Math.round(p.earned)); $(`#k${i}`).textContent = acct(Math.round(p.kept)); }); const mix = sum(s.payers, p => p.share);
+  $('#ps').textContent = +mix.toFixed(1) + '%'; $('#pt').textContent = acct(Math.round(r.earned)); $('#kt').textContent = acct(Math.round(r.kept));
+  $('#mixnote').textContent = (Math.abs(mix - 100) > .05 && mix ? `The shares add up to ${+mix.toFixed(1)}%, so I scaled them to 100%. ` : '') + 'Managed care here is mostly Medicaid plans. Regular Medicare usually pays for hospice even when a patient has a Medicare Advantage plan, so count those patients under Medicare.';
+  r.sources.forEach((x, i) => { $(`#a${i}`).textContent = n0(x.adm); $(`#d${i}`).textContent = n0(x.days); $(`#v${i}`).textContent = acct(Math.round(x.perRef)); });
+  const rank = [...r.sources].sort((a, b) => b.perRef - a.perRef), busy = [...r.sources].sort((a, b) => b.refs - a.refs)[0];
+  $('#worthtext').textContent = rank[0].perRef && busy.refs ? (busy.name === rank[0].name ? `${busy.name} send the most referrals and each one is worth the most, about ${cash(busy.perRef)}.` : `${busy.name} send the most referrals, but one is worth about ${cash(busy.perRef)}. One from ${rank[0].name.toLowerCase()} is worth about ${cash(rank[0].perRef)}.`) + ' Assumes there is room to admit.' : 'Add referrals and conversion to see this.';
+  columns($('#adc'), {labels: NAMES, series: [{name: 'average daily census', values: r.months.map(o => o.adc), color: 'var(--up)'}], fmt: v => v < 10 ? +v.toFixed(1) : n0(v), label: `Average daily census. ${r.months.map((o, m) => `${NAMES[m]} ${n0(o.adc)}`).join(', ')}.`});
+  $('#months').innerHTML = table(['Month', '#Referrals', '#Conversion', '#Admissions', '#Deaths', '#Live discharges', '#Census at month end', '#Average daily census', '#Patient days', '#Revenue'], [...r.months.map((o, m) => [when(m), n0(o.refs), pct(rate(o)), n0(o.adm), n0(o.died), n0(o.live), n0(o.end), n1(o.adc), n0(o.days), acct(Math.round(o.earned))]), ['Year', n0(r.refs), pct(rate(r)), n0(r.adm), n0(r.died), n0(r.live), n0(r.end), n1(r.adc), n0(r.days), acct(Math.round(r.earned))]], true);
+  const used = cap.limit ? cap.paid / cap.limit : 0, over = cap.room < -500;
+  $('#cap').innerHTML = !cap.limit && !cap.paid ? 'No Medicare patients on this plan, so there is nothing to check.' : over ? `<b>This may go over the cap by about ${cash(cap.room)}.</b> Medicare would ask for that back, so plan to set it aside.` : `<b>Safe on this plan.</b> Medicare payments use ${pct(used, 0)} of the cap, with ${cash(cap.room)} of room left.`;
+  $('#capbar').style.cssText = `width:${Math.min(used * 100, 100).toFixed(1)}%;background:var(--${over ? 'down' : 'up'})`;
+  $('#capnote').textContent = `${n1(cap.count)} Medicare patients count this year × ${acct(s.cap, 2)} = a limit of ${cash(cap.limit)}. Medicare payments are ${cash(cap.paid)}. This is the final view, after every stay has ended.`;
+  $('#memo').textContent = `Hospice forecast, Oct 2026 to Sep 2027${on ? ', with changes' : ''}: ${n0(r.refs)} referrals at ${pct(rate(r))} conversion give ${n0(r.adm)} admissions. With an average stay of ${n1(r.stay)} days, average daily census is ${n1(r.adc)} and patient days are ${n0(r.days)}. We expect ${n0(r.died)} deaths and ${n0(r.live)} live discharges. Revenue is about ${cash(r.earned)}, and we collect about ${cash(r.kept)} of it.${on && tidy(gain) ? ` That is ${cash(gain)} ${gain > 0 ? 'more' : 'less'} than the plan.` : ''}${full ? ` We lose about ${n0(r.noRoom)} admissions because the team is full.` : ''} ${over ? `Medicare payments may go over the cap by about ${cash(cap.room)}.` : cap.limit ? 'Medicare payments stay under the cap.' : ''}`;
 }
-bind(state, () => render());
-$('#inputs').onchange = e => {
-  if (e.target.id === 'year') { state.year = +e.target.value; state.cap = CAPS[state.year]; build(); $('#year').focus(); }
-  if (e.target.id === 'closed') { const to = +e.target.value, from = state.closed; let filled = 0;
-    for (let m = from; m < to; m++) if (!state.rows[m].days && !state.rows[m].paid) { state.rows[m].days = Math.round(last.days[m]); state.rows[m].paid = Math.round(last.paid[m]); filled++; }
-    state.closed = to; build(); $('#filled').textContent = filled ? `I filled ${plural(filled, 'newly closed month')} with the forecast. Type your actuals over ${filled === 1 ? 'it' : 'them'}.` : ''; $('#closed').focus(); }
-};
-$('#reset').onclick = () => { state.what.extra = state.what.stay = 0; build(); };
+bind(state, render);
+$('#reset').onclick = () => { Object.assign(state.what, NONE); build(); };
 $('#copy').onclick = e => copyText(e.target, $('#memo').textContent);
-$('#save').onclick = () => save('hospice-cap-forecast.csv', [['Month', 'New patients', 'Patient days, actual or forecast', 'Payments, actual or forecast', 'Type', 'Patients that count so far', 'Cap limit so far', 'Room under the cap so far'], ...NAMES.map((_, m) => { const p = last.path[m]; return [when(m), last.admits[m], Math.round(last.days[m]), Math.round(last.paid[m]), m < state.closed ? 'Actual' : 'Forecast', p.count.toFixed(2), Math.round(p.limit), Math.round(p.room)]; }),
-  ...[['First filing', last.filed], ['Settled', last.settled]].map(([n, p]) => [n, '', '', Math.round(p.paid), 'Forecast', p.count.toFixed(2), Math.round(p.limit), Math.round(p.room)])]);
+$('#save').onclick = () => save('hospice-forecast.csv', [['Month', 'Referrals', 'Conversion %', 'Admissions', 'Lost for lack of room', 'Deaths', 'Live discharges', 'Census at month end', 'Average daily census', 'Patient days', ...state.payers.map(p => p.name + ' revenue'), 'Total revenue'], ...now.months.map((o, m) => [when(m), +o.refs.toFixed(1), +(rate(o) * 100).toFixed(1), ...[o.adm, o.noRoom, o.died, o.live, o.end, o.adc, o.days].map(v => +v.toFixed(1)), ...o.pay.map(Math.round), Math.round(o.earned)])]);
 function load(text) {
-  const got = readRows(text, COLS, ['Patient days', 'Medicare payments']);
-  if (got.length !== 12) throw Error(`I need 12 months, October to September. This has ${got.length}.`);
+  const got = readRows(text, COLS); if (got.length !== 12) throw Error(`I need 12 months, October to September. This has ${got.length}.`);
   const wrong = got.findIndex((r, m) => !r.Month.toLowerCase().startsWith(NAMES[m].toLowerCase())); if (wrong >= 0) throw Error(`Month ${wrong + 1} should be ${NAMES[wrong]}, but it says "${got[wrong].Month}".`);
-  const has = r => !isNaN(r['Patient days']) && !isNaN(r['Medicare payments']); let n = got.findIndex(r => !has(r)); if (n < 0) n = 12;
-  if (got.slice(n).some(r => !isNaN(r['Patient days']) || !isNaN(r['Medicare payments']))) throw Error(`${got[n].Month} is missing patient days or payments, but later cells are filled in. Fill the closed months in order and leave the open ones blank.`);
-  if (got.some(r => ['New patients', 'Patient days', 'Medicare payments'].some(k => r[k] < 0))) throw Error('Numbers can\'t be below zero.');
-  state.rows = got.map(r => ({n: r['New patients'], days: r['Patient days'] || 0, paid: r['Medicare payments'] || 0})); state.closed = n; own = true; $('#filled').textContent = ''; build();
+  if (got.some(r => state.sources.some(x => r[x.name] < 0 || r[x.name] > 1e5))) throw Error('Referrals must be between 0 and 100,000.');
+  state.sources.forEach(x => { x.refs = got.map(r => r[x.name]); }); own = true; build();
 }
-csvPanel($('#load'), COLS, load, () => { Object.assign(state, DEMO()); own = false; $('#filled').textContent = ''; build(); });
-$('#load details p').textContent += ' Twelve rows, October to September. Leave patient days and payments blank for months that aren\'t closed.';
+csvPanel($('#load'), COLS, load, () => { Object.assign(state, DEMO()); own = false; build(); });
 build();
 </script>
 </body>

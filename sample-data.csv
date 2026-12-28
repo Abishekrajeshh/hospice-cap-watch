@@ -1,13 +1,13 @@
-Month,New patients,Patient days,Medicare payments
-Oct 2026,31,6480,1334900
-Nov 2026,29,6275,1292700
-Dec 2026,30,,
-Jan 2027,30,,
-Feb 2027,30,,
-Mar 2027,30,,
-Apr 2027,30,,
-May 2027,30,,
-Jun 2027,30,,
-Jul 2027,30,,
-Aug 2027,30,,
-Sep 2027,30,,
+Month,Hospitals,Doctors and clinics,Nursing and assisted living,Families and community
+Oct 2026,48,22,24,13
+Nov 2026,47,21,24,12
+Dec 2026,52,20,23,11
+Jan 2027,58,25,29,15
+Feb 2027,55,25,28,14
+Mar 2027,54,26,27,15
+Apr 2027,50,25,26,14
+May 2027,49,24,26,14
+Jun 2027,47,23,25,13
+Jul 2027,48,24,26,13
+Aug 2027,50,25,27,14
+Sep 2027,51,25,27,14
